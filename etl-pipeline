@@ -1,0 +1,30 @@
+import pandas as pd
+import sqlite3
+
+# Step 1: Extract
+# Load raw dataset
+df = pd.read_csv("data/business_kpi_sample_data.csv")
+
+# Step 2: Transform
+# Add calculated KPIs
+df["Profit"] = df["Revenue"] - df["Expenses"]
+df["CAC"] = df["Expenses"] / df["Customers"]
+
+# Handle missing values (if any)
+df.fillna(0, inplace=True)
+
+# Aggregate by Region and Product
+summary = df.groupby(["Region", "Product"]).agg({
+    "Revenue": "sum",
+    "Expenses": "sum",
+    "Profit": "sum",
+    "Customers": "sum",
+    "CAC": "mean"
+}).reset_index()
+
+# Step 3: Load
+# Create SQLite database and table
+conn = sqlite3.connect("database/business_data.db")
+summary.to_sql("business_summary", conn, if_exists="replace", index=False)
+
+print("ETL pipeline complete. Data loaded into database/business_data.db")
